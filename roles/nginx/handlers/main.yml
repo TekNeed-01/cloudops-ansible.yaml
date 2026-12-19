@@ -1,0 +1,8 @@
+---
+# Handlers for the Nginx role
+
+# Reload Nginx when its configuration changes
+- name: Reload Nginx
+  ansible.builtin.service:
+    name: "{{ nginx_service_name }}"
+    state: reloaded

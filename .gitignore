@@ -1,0 +1,18 @@
+# Private SSH keys
+*.pem
+id_rsa
+id_ed25519
+cloudops_ansible
+cloudops_ansible.pub
+
+# Ansible temporary files
+*.retry
+*.log
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Ansible Vault password files
+.vault_pass
+vault-password.txt

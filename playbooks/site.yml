@@ -1,0 +1,15 @@
+---
+# Main orchestration playbook for the CloudOps Portal infrastructure
+
+- name: Configure and deploy CloudOps Portal
+  hosts: web
+  become: true
+  gather_facts: true
+
+  roles:
+
+    # Install and configure the Nginx web server
+    - nginx
+
+    # Deploy the CloudOps Portal application
+    - cloudops_portal

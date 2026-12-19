@@ -1,0 +1,17 @@
+---
+# Default variables for the Nginx role
+
+# Nginx package name
+nginx_package_name: nginx
+
+# Nginx service name
+nginx_service_name: nginx
+
+# Port on which Nginx listens for HTTP traffic
+nginx_listen_port: 80
+
+# Directory containing the CloudOps Portal website files
+nginx_document_root: /var/www/html
+
+# Default server name
+nginx_server_name: _

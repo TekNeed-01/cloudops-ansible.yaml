@@ -1,0 +1,55 @@
+---
+# Tasks for deploying the CloudOps Portal application
+
+# Install Git because the Ansible Git module requires it
+# on the managed web servers
+- name: Install Git
+  ansible.builtin.apt:
+    name: git
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# Clone the CloudOps Portal repository from GitHub
+# If the repository already exists, Ansible updates it
+# to the specified branch
+- name: Clone CloudOps Portal repository
+  ansible.builtin.git:
+    repo: "{{ cloudops_portal_repo }}"
+    dest: "{{ cloudops_portal_source_dir }}"
+    version: "{{ cloudops_portal_branch }}"
+    update: true
+
+# Ensure the Nginx document root exists
+- name: Ensure Nginx document root exists
+  ansible.builtin.file:
+    path: "{{ cloudops_portal_document_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Copy each website file from the Git working directory
+# to the Nginx document root on the managed server
+- name: Deploy website files to Nginx document root
+  ansible.builtin.copy:
+    src: "{{ cloudops_portal_source_dir }}/{{ item }}"
+    dest: "{{ cloudops_portal_document_root }}/{{ item }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ cloudops_portal_files }}"
+
+# Remove Ubuntu's default Nginx landing page if it exists
+- name: Remove default Nginx landing page
+  ansible.builtin.file:
+    path: "{{ cloudops_portal_document_root }}/index.nginx-debian.html"
+    state: absent
+
+# Verify that the deployed health-check page returns HTTP 200
+- name: Verify CloudOps Portal health-check page
+  ansible.builtin.uri:
+    url: "{{ cloudops_portal_healthcheck_url }}"
+    method: GET
+    status_code: 200

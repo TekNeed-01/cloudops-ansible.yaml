@@ -1,0 +1,18 @@
+server {
+    # Listen for HTTP traffic
+    listen {{ nginx_listen_port }} default_server;
+
+    # Server name used by Nginx
+    server_name {{ nginx_server_name }};
+
+    # Website document root
+    root {{ nginx_document_root }};
+
+    # Default website index file
+    index index.html;
+
+    # Location block for application requests
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

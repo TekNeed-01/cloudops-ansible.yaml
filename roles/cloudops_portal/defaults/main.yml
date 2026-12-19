@@ -1,0 +1,24 @@
+---
+# Default variables for the CloudOps Portal deployment role
+
+# Public GitHub repository containing the website source code
+cloudops_portal_repo: "https://github.com/TekNeed-01/cloudops-portal.git"
+
+# Branch containing the website version to deploy
+cloudops_portal_branch: "main"
+
+# Directory where the Git repository will be cloned
+cloudops_portal_source_dir: "/opt/cloudops-portal"
+
+# Nginx document root where website files will be served from
+cloudops_portal_document_root: "/var/www/html"
+
+# Website files located in the root of the GitHub repository
+cloudops_portal_files:
+  - index.html
+  - style.css
+  - app.js
+  - health.html
+
+# Website health-check endpoint
+cloudops_portal_healthcheck_url: "http://127.0.0.1/health.html"
