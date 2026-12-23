@@ -4,8 +4,5 @@
 # SSH user on the managed Ubuntu web servers
 ansible_user: ubuntu
 
-# Private SSH key used by the Ansible control node
-ansible_ssh_private_key_file: /home/ssm-user/.ssh/cloudops_ansible
-
 # Python interpreter on the managed web servers
 ansible_python_interpreter: /usr/bin/python3
