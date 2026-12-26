@@ -6,8 +6,7 @@
 #   1. Scan Ansible repository for exposed secrets.
 #   2. Validate Ansible playbooks and coding practices.
 #   3. Scan Ansible configurations for security misconfigurations.
-#   4. Validate Ansible playbook syntax.
-#   5. Deploy and configure AWS EC2 web servers.
+#   4. Deploy and configure AWS EC2 web servers.
 #
 # Repository:
 #   TekNeed-01/cloudops-ansible.yaml
@@ -38,7 +37,6 @@ on:
       - security-intg
 
   # Allow manual execution of the workflow.
-  # Manual execution runs CI first, then CD if CI succeeds.
   workflow_dispatch:
     inputs:
       ec2_public_ips:
@@ -58,131 +56,65 @@ jobs:
   # ==========================================================
   # JOB 1: GITLEAKS SECRET SCANNING
   # ==========================================================
-  #
-  # Purpose:
-  #   Detect accidentally committed passwords, API keys,
-  #   tokens and other sensitive information.
-  #
-  # fetch-depth: 0 allows Gitleaks to inspect Git history.
-  #
-  # ==========================================================
 
   gitleaks:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
 
     steps:
-
       # Checkout the complete Git history for secret scanning.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
 
-      # Run Gitleaks using its default detection rules.
+      # Detect exposed passwords, API keys and tokens.
       - name: Run Gitleaks Secret Scan
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # ==========================================================
-  # JOB 2: ANSIBLE VALIDATION AND SECURITY SCANNING
+  # JOB 2: ANSIBLE CODE VALIDATION
   # ==========================================================
   #
   # Purpose:
-  #   Validate Ansible playbooks and identify security issues.
+  #   Validate Ansible playbook syntax and coding practices.
   #
-  # This job depends on Gitleaks.
-  # If Gitleaks fails, this job will not run.
+  # Tools:
+  #   - Ansible
+  #   - Ansible Lint
   #
   # ==========================================================
 
   ansible-validation:
-    name: Ansible Validation and Security Scan
+    name: Ansible Code Validation
     runs-on: ubuntu-latest
 
-    needs: gitleaks
-
     steps:
-
-      # --------------------------------------------------------
-      # CHECKOUT ANSIBLE REPOSITORY
-      # --------------------------------------------------------
-
+      # Checkout Ansible repository.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
 
-      # --------------------------------------------------------
-      # SET UP PYTHON
-      # --------------------------------------------------------
-
+      # Set up Python.
       - name: Set Up Python
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
           python-version: '3.12'
 
-      # --------------------------------------------------------
-      # INSTALL ANSIBLE AND SECURITY TOOLS
-      # --------------------------------------------------------
-
-      - name: Install Ansible and Security Tools
+      # Install Ansible and Ansible Lint.
+      - name: Install Ansible and Ansible Lint
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ansible ansible-lint checkov
+          python -m pip install ansible ansible-lint
 
-      # --------------------------------------------------------
-      # VERIFY INSTALLED TOOL VERSIONS
-      # --------------------------------------------------------
-
-      - name: Check Installed Tool Versions
+      # Verify installed versions.
+      - name: Check Ansible Version
         run: |
           ansible --version
           ansible-lint --version
-          checkov --version
 
-      # --------------------------------------------------------
-      # RUN ANSIBLE LINT
-      # --------------------------------------------------------
-      #
-      # Detect:
-      #   - Poor Ansible coding practices.
-      #   - Deprecated modules and syntax.
-      #   - Unsafe task configurations.
-      #   - Playbook quality and maintainability issues.
-      #
-      # --------------------------------------------------------
-
-      - name: Run Ansible Lint
-        run: |
-          ansible-lint playbooks/site.yml
-
-      # --------------------------------------------------------
-      # RUN CHECKOV ANSIBLE SECURITY SCAN
-      # --------------------------------------------------------
-      #
-      # Checkov evaluates Ansible tasks against security policies.
-      #
-      # Findings are blocking by default.
-      # We deliberately do not enable soft-fail.
-      #
-      # --------------------------------------------------------
-
-      - name: Run Checkov Ansible Security Scan
-        run: |
-          checkov \
-            --directory . \
-            --framework ansible
-
-      # --------------------------------------------------------
-      # VALIDATE ANSIBLE PLAYBOOK SYNTAX
-      # --------------------------------------------------------
-      #
-      # Check the playbook structure and syntax before deployment.
-      #
-      # This does not establish SSH connections to EC2 instances.
-      #
-      # --------------------------------------------------------
-
+      # Validate playbook syntax.
       - name: Check Ansible Playbook Syntax
         run: |
           ansible-playbook \
@@ -190,8 +122,62 @@ jobs:
             -i inventory/production/hosts.ini \
             playbooks/site.yml
 
+      # Check Ansible coding standards and best practices.
+      - name: Run Ansible Lint
+        run: |
+          ansible-lint playbooks/site.yml
+
   # ==========================================================
-  # JOB 3: ANSIBLE CONTINUOUS DEPLOYMENT
+  # JOB 3: ANSIBLE SECURITY SCANNING
+  # ==========================================================
+  #
+  # Purpose:
+  #   Identify security misconfigurations in Ansible tasks.
+  #
+  # Tool:
+  #   - Checkov
+  #
+  # Security findings are blocking by default.
+  # We deliberately do not enable soft-fail.
+  #
+  # ==========================================================
+
+  ansible-security:
+    name: Ansible Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout Ansible repository.
+      - name: Checkout Repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      # Set up Python.
+      - name: Set Up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+
+      # Install Checkov.
+      - name: Install Checkov
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install checkov
+
+      # Verify Checkov installation.
+      - name: Check Checkov Version
+        run: |
+          checkov --version
+
+      # Scan Ansible configurations for security misconfigurations.
+      - name: Run Checkov Ansible Security Scan
+        run: |
+          checkov \
+            --directory . \
+            --framework ansible
+            --soft-fail false
+
+  # ==========================================================
+  # JOB 4: ANSIBLE CONTINUOUS DEPLOYMENT
   # ==========================================================
   #
   # Purpose:
@@ -201,8 +187,9 @@ jobs:
   # Deployment only happens when:
   #   1. The workflow is manually triggered.
   #   2. Gitleaks succeeds.
-  #   3. Ansible validation and security checks succeed.
-  #   4. Production environment approval is granted.
+  #   3. Ansible validation succeeds.
+  #   4. Ansible security scanning succeeds.
+  #   5. Production environment approval is granted.
   #
   # ==========================================================
 
@@ -213,44 +200,28 @@ jobs:
     needs:
       - gitleaks
       - ansible-validation
+      - ansible-security
 
     # Prevent deployment during ordinary pushes and pull requests.
     if: github.event_name == 'workflow_dispatch'
 
-    # Require the configured production environment approval.
+    # Require configured production environment approval.
     environment: production
 
     steps:
-
-      # --------------------------------------------------------
-      # CHECKOUT ANSIBLE REPOSITORY
-      # --------------------------------------------------------
-
+      # Checkout Ansible repository.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
 
-      # --------------------------------------------------------
-      # INSTALL ANSIBLE
-      # --------------------------------------------------------
-
+      # Install Ansible.
       - name: Install Ansible
         run: |
           sudo apt-get update
           sudo apt-get install -y ansible
 
-      # --------------------------------------------------------
+      # ========================================================
       # VALIDATE EC2 PUBLIC IP ADDRESSES
-      # --------------------------------------------------------
-      #
-      # Accept comma-separated public IPv4 addresses.
-      #
-      # Reject:
-      #   - Invalid IP addresses.
-      #   - Private or non-global IP addresses.
-      #   - IPv6 addresses.
-      #   - Duplicate addresses.
-      #
-      # --------------------------------------------------------
+      # ========================================================
 
       - name: Validate EC2 Public IP Addresses
         id: validate
@@ -300,15 +271,9 @@ jobs:
               )
           PY
 
-      # --------------------------------------------------------
+      # ========================================================
       # CONFIGURE SSH PRIVATE KEY
-      # --------------------------------------------------------
-      #
-      # Retrieve the SSH private key from GitHub Secrets.
-      # Store it temporarily on the GitHub-hosted runner.
-      # Restrict access to the key using file permissions.
-      #
-      # --------------------------------------------------------
+      # ========================================================
 
       - name: Configure SSH Private Key
         env:
@@ -321,17 +286,9 @@ jobs:
 
           echo "ANSIBLE_PRIVATE_KEY_FILE=$KEY_FILE" >> "$GITHUB_ENV"
 
-      # --------------------------------------------------------
+      # ========================================================
       # GENERATE DYNAMIC ANSIBLE INVENTORY
-      # --------------------------------------------------------
-      #
-      # Build the production inventory using the validated
-      # EC2 public IP addresses supplied during manual execution.
-      #
-      # No need to permanently store changing EC2 IP addresses
-      # in the repository.
-      #
-      # --------------------------------------------------------
+      # ========================================================
 
       - name: Generate Ansible Inventory
         env:
@@ -357,15 +314,9 @@ jobs:
           echo "Generated Ansible inventory:"
           cat inventory/production/hosts.ini
 
-      # --------------------------------------------------------
+      # ========================================================
       # CONFIGURE SSH HOST KEY CHECKING
-      # --------------------------------------------------------
-      #
-      # Retrieve the SSH host keys for the EC2 instances.
-      # Store the keys in known_hosts to avoid disabling
-      # SSH host key checking.
-      #
-      # --------------------------------------------------------
+      # ========================================================
 
       - name: Add EC2 Hosts to Known Hosts
         env:
@@ -399,14 +350,9 @@ jobs:
 
           chmod 600 ~/.ssh/known_hosts
 
-      # --------------------------------------------------------
+      # ========================================================
       # TEST ANSIBLE CONNECTIVITY
-      # --------------------------------------------------------
-      #
-      # Verify that Ansible can establish SSH connectivity
-      # to the EC2 web servers before deploying the application.
-      #
-      # --------------------------------------------------------
+      # ========================================================
 
       - name: Test Ansible Connectivity
         run: |
@@ -415,16 +361,9 @@ jobs:
             -i inventory/production/hosts.ini \
             --private-key "$ANSIBLE_PRIVATE_KEY_FILE"
 
-      # --------------------------------------------------------
+      # ========================================================
       # DEPLOY CLOUDOPS APPLICATION
-      # --------------------------------------------------------
-      #
-      # Execute the existing Ansible deployment playbook.
-      #
-      # The playbook configures the EC2 web servers and
-      # deploys the CloudOps application.
-      #
-      # --------------------------------------------------------
+      # ========================================================
 
       - name: Run Ansible Deployment Playbook
         run: |
@@ -433,14 +372,9 @@ jobs:
             -i inventory/production/hosts.ini \
             --private-key "$ANSIBLE_PRIVATE_KEY_FILE"
 
-      # --------------------------------------------------------
+      # ========================================================
       # CLEAN UP SSH PRIVATE KEY
-      # --------------------------------------------------------
-      #
-      # Always remove the temporary SSH private key,
-      # including when deployment fails.
-      #
-      # --------------------------------------------------------
+      # ========================================================
 
       - name: Remove SSH Private Key
         if: always()
