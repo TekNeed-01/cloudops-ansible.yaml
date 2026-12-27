@@ -176,6 +176,30 @@ jobs:
             --framework ansible \
             --soft-fail
 
+
+  # ==========================================================
+  # JOB 4: SEMGREP SECURITY SCANNING
+  # ==========================================================
+
+  semgrep:
+    name: Semgrep Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout Ansible repository.
+      - name: Checkout Repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      # Scan Ansible playbooks, configuration files and GitHub Actions workflows.
+      - name: Run Semgrep
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/src" \
+            semgrep/semgrep:latest \
+            semgrep scan --config auto /src
+
+
+
   # ==========================================================
   # JOB 4: ANSIBLE CONTINUOUS DEPLOYMENT
   # ==========================================================
@@ -201,6 +225,7 @@ jobs:
       - gitleaks
       - ansible-validation
       - ansible-security
+      - semgrep
 
     # Prevent deployment during ordinary pushes and pull requests.
     if: github.event_name == 'workflow_dispatch'
