@@ -173,7 +173,7 @@ jobs:
         run: |
           checkov \
             --directory . \
-            --framework ansible
+            --framework ansible \
             --soft-fail false
 
   # ==========================================================
