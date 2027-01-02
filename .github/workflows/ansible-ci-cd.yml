@@ -64,7 +64,7 @@ jobs:
     steps:
       # Checkout the complete Git history for secret scanning.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
 
@@ -94,7 +94,7 @@ jobs:
     steps:
       # Checkout Ansible repository.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       # Set up Python.
       - name: Set Up Python
@@ -149,7 +149,7 @@ jobs:
     steps:
       # Checkout Ansible repository.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       # Set up Python.
       - name: Set Up Python
@@ -188,7 +188,7 @@ jobs:
     steps:
       # Checkout Ansible repository.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Scan Ansible playbooks, configuration files and GitHub Actions workflows.
       - name: Run Semgrep
@@ -236,7 +236,7 @@ jobs:
     steps:
       # Checkout Ansible repository.
       - name: Checkout Repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       # Install Ansible.
       - name: Install Ansible
